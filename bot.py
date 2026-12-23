@@ -18,6 +18,7 @@ def read(k):
     if not f.exists():return {}
     with open(f,newline='') as g:return {int(r[0]):tuple(map(float,r[1:5])) for r in list(csv.reader(g))[1:]}
 def write(k,p):
+    (ROOT/'data').mkdir(exist_ok=True)
     with open(ROOT/'data'/f'{k}.csv','w',newline='') as g:
         w=csv.writer(g);w.writerow(['gio_utc','mo','cao','thap','dong']);w.writerows([t,*p[t]] for t in sorted(p))
 def update(k,p,a,b,now,fetch=get):
