@@ -1,0 +1,47 @@
+name: bot
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+  pages: write
+  id-token: write
+concurrency:
+  group: bot
+  cancel-in-progress: false
+jobs:
+  chay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Tính bot
+        run: python bot.py
+      - name: Lưu sổ
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data docs/data.json
+          git diff --cached --quiet || git commit -q -m "Cap nhat $(date -u +%FT%H:%MZ)"
+          git pull -q --rebase
+          git push -q
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+      - id: pages
+        uses: actions/deploy-pages@v5
+      - name: Gửi cảnh báo
+        if: hashFiles('canh_bao.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { echo "@${{ github.repository_owner }}"; echo; tail -n +2 canh_bao.md; } > noi_dung.md
+          gh issue create --repo "${{ github.repository }}" --title "$(head -n 1 canh_bao.md)" --body-file noi_dung.md
